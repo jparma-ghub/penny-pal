@@ -190,6 +190,28 @@ Change chores, coins, cheers or moods in `config.js` under `FEED PENNY`. Each ch
 
 **Pictures for her moods:** add `belly-stuffed`, `belly-happy`, `belly-ok`, `belly-peckish` and `belly-hungry` to `mascotImages` once you have them. Until then she borrows celebrate, proud, happy, thinking and sad.
 
+## Keep Supabase awake
+
+Free Supabase projects pause after 7 days with too little database activity. The repo has a GitHub job (Actions tab, "Keep Supabase awake") that calls a tiny database function every 3 days so that never happens. The function needs to be set up once. In Supabase, open **SQL Editor**, paste this and press **Run**:
+
+```sql
+create or replace function public.keepalive()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform 1 from public.penny_data limit 1;  -- a real read, but nothing is sent back
+  return 'awake';
+end;
+$$;
+revoke all on function public.keepalive() from public;
+grant execute on function public.keepalive() to anon;
+```
+
+It only ever answers "awake", so the public key still can't see anyone's data. Don't give the "anon" role access to the penny_data table itself, even if Supabase suggests it.
+
 ## Sync setup (phone + laptop)
 
 Sync uses Supabase, a free online database. You set it up once and everyone using your link (you and your friends) can sync. Each person signs in with their own email and only ever sees their own data.
